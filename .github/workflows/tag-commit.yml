@@ -1,4 +1,4 @@
-name: Auto Tag & Release
+name: Auto Tag on Merge to Main
 
 on:
   push:
@@ -6,35 +6,32 @@ on:
       - main
 
 jobs:
-  tag_and_release:
+  tag:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write   # Required to push tags & create releases
+      contents: write  # Required to push tags
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Important for retrieving tags
+          fetch-depth: 0  # Needed to access previous tags
 
-      # Get latest tag and calculate next version
       - name: Determine next tag
         id: versioning
         run: |
-          # Get the latest tag; if none exists, start at v1.0.0
+          # Get latest tag or default to v1.0.0
           latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.0")
           echo "Latest tag: $latest_tag"
 
-          # Extract numeric version
           version=${latest_tag#v}
 
-          # Major, minor, patch
           major=$(echo "$version" | cut -d. -f1)
           minor=$(echo "$version" | cut -d. -f2)
           patch=$(echo "$version" | cut -d. -f3)
 
-          # Auto-increment patch (you can change to minor/major)
+          # Patch bump (change to minor/major if needed)
           patch=$((patch + 1))
           new_tag="v$major.$minor.$patch"
 
@@ -45,9 +42,3 @@ jobs:
         run: |
           git tag ${{ steps.versioning.outputs.tag }}
           git push origin ${{ steps.versioning.outputs.tag }}
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.versioning.outputs.tag }}
-          generate_release_notes: true
